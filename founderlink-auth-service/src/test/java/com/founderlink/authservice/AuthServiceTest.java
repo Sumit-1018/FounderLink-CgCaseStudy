@@ -41,28 +41,26 @@ class AuthServiceTest {
     @BeforeEach
     void setUp() {
         mockUser = new User();
-        mockUser.setFullName("Alice Sharma");
-        mockUser.setEmail("alice@founderlink.com");
+        mockUser.setFullName("Sumit Gupta");
+        mockUser.setEmail("sumit.gupta@founderlink.com");
         mockUser.setPassword("encoded_password");
         mockUser.setRole(Role.ROLE_FOUNDER);
 
         mockRefreshToken = new RefreshToken();
-        mockRefreshToken.setToken("refresh-token-abc");
+        mockRefreshToken.setToken("refresh-token-xyz");
         mockRefreshToken.setUser(mockUser);
     }
-
-    // ── REGISTER ────────────────────────────────────────────────────────────
 
     @Test
     void register_Success() {
         RegisterRequest request = new RegisterRequest();
-        request.setFullName("Alice Sharma");
-        request.setEmail("alice@founderlink.com");
-        request.setPassword("password123");
+        request.setFullName("Sumit Gupta");
+        request.setEmail("sumit.gupta@founderlink.com");
+        request.setPassword("Sumit@1234");
         request.setRole(Role.ROLE_FOUNDER);
 
-        when(userRepository.existsByEmail("alice@founderlink.com")).thenReturn(false);
-        when(passwordEncoder.encode("password123")).thenReturn("encoded_password");
+        when(userRepository.existsByEmail(anyString())).thenReturn(false);
+        when(passwordEncoder.encode(anyString())).thenReturn("encoded_password");
         when(userRepository.save(any(User.class))).thenReturn(mockUser);
         when(jwtService.generateToken(any(User.class))).thenReturn("jwt-token");
         when(refreshTokenService.createRefreshToken(any(User.class))).thenReturn(mockRefreshToken);
@@ -71,9 +69,9 @@ class AuthServiceTest {
 
         assertNotNull(response);
         assertEquals("jwt-token", response.getToken());
-        assertEquals("refresh-token-abc", response.getRefreshToken());
+        assertEquals("refresh-token-xyz", response.getRefreshToken());
         assertEquals("User registered successfully", response.getMessage());
-        assertEquals("alice@founderlink.com", response.getEmail());
+        assertEquals("sumit.gupta@founderlink.com", response.getEmail());
         assertEquals("ROLE_FOUNDER", response.getRole());
         verify(userRepository).save(any(User.class));
     }
@@ -81,27 +79,23 @@ class AuthServiceTest {
     @Test
     void register_ThrowsException_WhenEmailAlreadyExists() {
         RegisterRequest request = new RegisterRequest();
-        request.setEmail("alice@founderlink.com");
+        request.setEmail("sumit.gupta@founderlink.com");
 
-        when(userRepository.existsByEmail("alice@founderlink.com")).thenReturn(true);
+        when(userRepository.existsByEmail("sumit.gupta@founderlink.com")).thenReturn(true);
 
-        RuntimeException ex = assertThrows(RuntimeException.class,
-                () -> authService.register(request));
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.register(request));
         assertEquals("Email already registered", ex.getMessage());
         verify(userRepository, never()).save(any());
     }
 
-    // ── LOGIN ────────────────────────────────────────────────────────────────
-
     @Test
     void login_Success() {
         LoginRequest request = new LoginRequest();
-        request.setEmail("alice@founderlink.com");
-        request.setPassword("password123");
+        request.setEmail("sumit.gupta@founderlink.com");
+        request.setPassword("Sumit@1234");
 
-        when(userRepository.findByEmail("alice@founderlink.com"))
-                .thenReturn(Optional.of(mockUser));
-        when(passwordEncoder.matches("password123", "encoded_password")).thenReturn(true);
+        when(userRepository.findByEmail("sumit.gupta@founderlink.com")).thenReturn(Optional.of(mockUser));
+        when(passwordEncoder.matches("Sumit@1234", "encoded_password")).thenReturn(true);
         when(jwtService.generateToken(any(User.class))).thenReturn("jwt-token");
         when(refreshTokenService.createRefreshToken(any(User.class))).thenReturn(mockRefreshToken);
 
@@ -109,47 +103,41 @@ class AuthServiceTest {
 
         assertNotNull(response);
         assertEquals("Login successful", response.getMessage());
-        assertEquals("alice@founderlink.com", response.getEmail());
+        assertEquals("sumit.gupta@founderlink.com", response.getEmail());
     }
 
     @Test
     void login_ThrowsException_WhenUserNotFound() {
         LoginRequest request = new LoginRequest();
-        request.setEmail("unknown@founderlink.com");
-        request.setPassword("password123");
+        request.setEmail("ghost@founderlink.com");
+        request.setPassword("any");
 
-        when(userRepository.findByEmail("unknown@founderlink.com"))
-                .thenReturn(Optional.empty());
+        when(userRepository.findByEmail("ghost@founderlink.com")).thenReturn(Optional.empty());
 
-        RuntimeException ex = assertThrows(RuntimeException.class,
-                () -> authService.login(request));
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.login(request));
         assertEquals("Invalid email or password", ex.getMessage());
     }
 
     @Test
-    void login_ThrowsException_WhenPasswordDoesNotMatch() {
+    void login_ThrowsException_WhenPasswordWrong() {
         LoginRequest request = new LoginRequest();
-        request.setEmail("alice@founderlink.com");
-        request.setPassword("wrong_password");
+        request.setEmail("sumit.gupta@founderlink.com");
+        request.setPassword("wrongpassword");
 
-        when(userRepository.findByEmail("alice@founderlink.com"))
-                .thenReturn(Optional.of(mockUser));
-        when(passwordEncoder.matches("wrong_password", "encoded_password")).thenReturn(false);
+        when(userRepository.findByEmail("sumit.gupta@founderlink.com")).thenReturn(Optional.of(mockUser));
+        when(passwordEncoder.matches("wrongpassword", "encoded_password")).thenReturn(false);
 
-        RuntimeException ex = assertThrows(RuntimeException.class,
-                () -> authService.login(request));
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.login(request));
         assertEquals("Invalid email or password", ex.getMessage());
     }
-
-    // ── REFRESH ──────────────────────────────────────────────────────────────
 
     @Test
     void refresh_Success() {
-        when(refreshTokenService.findByToken("refresh-token-abc")).thenReturn(mockRefreshToken);
+        when(refreshTokenService.findByToken("refresh-token-xyz")).thenReturn(mockRefreshToken);
         doNothing().when(refreshTokenService).verifyExpiration(mockRefreshToken);
         when(jwtService.generateToken(mockUser)).thenReturn("new-jwt-token");
 
-        AuthResponse response = authService.refresh("refresh-token-abc");
+        AuthResponse response = authService.refresh("refresh-token-xyz");
 
         assertNotNull(response);
         assertEquals("new-jwt-token", response.getToken());

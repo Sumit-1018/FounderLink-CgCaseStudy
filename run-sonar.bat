@@ -8,7 +8,7 @@ echo Default credentials: admin / admin
 echo.
 
 set SONAR_HOST=http://localhost:9000
-set SONAR_TOKEN=sqa_5ebbc84ca67e0d4586f8f73495f24b37f8a28af4
+set SONAR_TOKEN=sqa_e9e354f4c9e019d0c1cd3b179dc76affccf9e58c
 
 REM Replace squ_your_token_here with your actual token from:
 REM http://localhost:9000 -> My Account -> Security -> Generate Token

@@ -67,6 +67,8 @@
         <!-- S1135: TODO comments – allowed during development -->
         <sonar.issue.ignore.multicriteria.e5.ruleKey>java:S1135</sonar.issue.ignore.multicriteria.e5.ruleKey>
         <sonar.issue.ignore.multicriteria.e5.resourceKey>**/*.java</sonar.issue.ignore.multicriteria.e5.resourceKey>
+        <!-- JaCoCo XML path — required for SonarQube 10.x to pick up coverage -->
+        <sonar.coverage.jacoco.xmlReportPaths>${project.basedir}/target/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
     </properties>
 
     <dependencies>

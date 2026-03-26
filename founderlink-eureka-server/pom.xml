@@ -21,6 +21,15 @@
     <properties>
         <java.version>17</java.version>
         <spring-cloud.version>2023.0.1</spring-cloud.version>
+
+        <!-- SonarQube configuration -->
+        <sonar.projectKey>founderlink-eureka-server</sonar.projectKey>
+        <sonar.projectName>FounderLink Eureka Server</sonar.projectName>
+        <sonar.java.source>17</sonar.java.source>
+        <sonar.exclusions>**/*Application.java</sonar.exclusions>
+        <sonar.coverage.exclusions>**/*Application.java</sonar.coverage.exclusions>
+        <!-- JaCoCo XML path — required for SonarQube 10.x to pick up coverage -->
+        <sonar.coverage.jacoco.xmlReportPaths>${project.basedir}/target/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
     </properties>
 
     <dependencies>
@@ -67,6 +76,21 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <!-- JaCoCo -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.11</version>
+                <executions>
+                    <execution><id>prepare-agent</id><goals><goal>prepare-agent</goal></goals></execution>
+                    <execution><id>report</id><phase>verify</phase><goals><goal>report</goal></goals></execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.sonarsource.scanner.maven</groupId>
+                <artifactId>sonar-maven-plugin</artifactId>
+                <version>3.11.0.3922</version>
             </plugin>
         </plugins>
     </build>

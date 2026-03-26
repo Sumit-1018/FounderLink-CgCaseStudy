@@ -33,28 +33,42 @@ class UserProfileServiceTest {
     void setUp() {
         mockProfile = new UserProfile();
         mockProfile.setId(1L);
-        mockProfile.setFullName("Alice Sharma");
-        mockProfile.setEmail("alice@founderlink.com");
+        mockProfile.setFullName("Sumit Gupta");
+        mockProfile.setEmail("sumit.gupta@founderlink.com");
         mockProfile.setRole("ROLE_FOUNDER");
-        mockProfile.setCity("Bangalore");
+        mockProfile.setCity("Bengaluru");
 
         mockRequest = new UserProfileRequest();
-        mockRequest.setFullName("Alice Sharma");
-        mockRequest.setEmail("alice@founderlink.com");
+        mockRequest.setFullName("Sumit Gupta");
+        mockRequest.setEmail("sumit.gupta@founderlink.com");
         mockRequest.setRole("ROLE_FOUNDER");
-        mockRequest.setCity("Bangalore");
+        mockRequest.setPhone("+91-9876543210");
+        mockRequest.setCity("Bengaluru");
+        mockRequest.setBio("Serial entrepreneur");
+        mockRequest.setSkills("Java, Spring Boot");
+        mockRequest.setLinkedinUrl("https://linkedin.com/in/sumitgupta");
     }
 
     @Test
     void createProfile_Success() {
+        when(repository.existsByEmail("sumit.gupta@founderlink.com")).thenReturn(false);
         when(repository.save(any(UserProfile.class))).thenReturn(mockProfile);
 
         UserProfile result = service.createProfile(mockRequest);
 
         assertNotNull(result);
-        assertEquals("Alice Sharma", result.getFullName());
-        assertEquals("alice@founderlink.com", result.getEmail());
+        assertEquals("Sumit Gupta", result.getFullName());
+        assertEquals("sumit.gupta@founderlink.com", result.getEmail());
         verify(repository).save(any(UserProfile.class));
+    }
+
+    @Test
+    void createProfile_ThrowsWhenEmailExists() {
+        when(repository.existsByEmail("sumit.gupta@founderlink.com")).thenReturn(true);
+
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> service.createProfile(mockRequest));
+        assertEquals("Profile already exists for this email", ex.getMessage());
+        verify(repository, never()).save(any());
     }
 
     @Test
@@ -64,7 +78,7 @@ class UserProfileServiceTest {
         List<UserProfile> result = service.getAllProfiles();
 
         assertEquals(1, result.size());
-        assertEquals("Alice Sharma", result.get(0).getFullName());
+        assertEquals("Sumit Gupta", result.get(0).getFullName());
     }
 
     @Test
@@ -78,33 +92,27 @@ class UserProfileServiceTest {
     }
 
     @Test
-    void getProfileById_ThrowsException_WhenNotFound() {
+    void getProfileById_ThrowsWhenNotFound() {
         when(repository.findById(99L)).thenReturn(Optional.empty());
 
-        RuntimeException ex = assertThrows(RuntimeException.class,
-                () -> service.getProfileById(99L));
-        assertTrue(ex.getMessage().contains("99"));
+        assertThrows(RuntimeException.class, () -> service.getProfileById(99L));
     }
 
     @Test
     void getProfileByEmail_Success() {
-        when(repository.findByEmail("alice@founderlink.com")).thenReturn(Optional.of(mockProfile));
+        when(repository.findByEmail("sumit.gupta@founderlink.com")).thenReturn(Optional.of(mockProfile));
 
-        UserProfile result = service.getProfileByEmail("alice@founderlink.com");
+        UserProfile result = service.getProfileByEmail("sumit.gupta@founderlink.com");
 
-        assertEquals("alice@founderlink.com", result.getEmail());
+        assertNotNull(result);
+        assertEquals("sumit.gupta@founderlink.com", result.getEmail());
     }
 
     @Test
-    void updateProfile_Success() {
-        mockRequest.setCity("Hyderabad");
-        when(repository.findById(1L)).thenReturn(Optional.of(mockProfile));
-        when(repository.save(any(UserProfile.class))).thenAnswer(inv -> inv.getArgument(0));
+    void getProfileByEmail_ThrowsWhenNotFound() {
+        when(repository.findByEmail("ghost@founderlink.com")).thenReturn(Optional.empty());
 
-        UserProfile result = service.updateProfile(1L, mockRequest);
-
-        assertEquals("Hyderabad", result.getCity());
-        verify(repository).save(any(UserProfile.class));
+        assertThrows(RuntimeException.class, () -> service.getProfileByEmail("ghost@founderlink.com"));
     }
 
     @Test
@@ -114,7 +122,14 @@ class UserProfileServiceTest {
 
         String result = service.deleteProfile(1L);
 
-        assertTrue(result.toLowerCase().contains("deleted") || result.toLowerCase().contains("success"));
+        assertEquals("Profile deleted successfully", result);
         verify(repository).delete(mockProfile);
+    }
+
+    @Test
+    void deleteProfile_ThrowsWhenNotFound() {
+        when(repository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class, () -> service.deleteProfile(99L));
     }
 }

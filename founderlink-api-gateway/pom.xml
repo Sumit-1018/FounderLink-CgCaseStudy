@@ -26,8 +26,8 @@
         <sonar.projectKey>founderlink-api-gateway</sonar.projectKey>
         <sonar.projectName>FounderLink API Gateway</sonar.projectName>
         <sonar.java.source>17</sonar.java.source>
-        <sonar.exclusions>**/config/**,**/filter/**,**/*Application.java,**/util/**</sonar.exclusions>
-        <sonar.coverage.exclusions>**/config/**,**/filter/**,**/*Application.java,**/util/**</sonar.coverage.exclusions>
+        <sonar.exclusions>**/config/**,**/filter/**,**/*Application.java</sonar.exclusions>
+        <sonar.coverage.exclusions>**/config/**,**/filter/**,**/*Application.java</sonar.coverage.exclusions>
         <sonar.issue.ignore.multicriteria>e1,e2,e3,e4,e5</sonar.issue.ignore.multicriteria>
         <sonar.issue.ignore.multicriteria.e1.ruleKey>java:S2057</sonar.issue.ignore.multicriteria.e1.ruleKey>
         <sonar.issue.ignore.multicriteria.e1.resourceKey>**/*.java</sonar.issue.ignore.multicriteria.e1.resourceKey>
@@ -39,6 +39,8 @@
         <sonar.issue.ignore.multicriteria.e4.resourceKey>**/*.java</sonar.issue.ignore.multicriteria.e4.resourceKey>
         <sonar.issue.ignore.multicriteria.e5.ruleKey>java:S1135</sonar.issue.ignore.multicriteria.e5.ruleKey>
         <sonar.issue.ignore.multicriteria.e5.resourceKey>**/*.java</sonar.issue.ignore.multicriteria.e5.resourceKey>
+        <!-- JaCoCo XML path — required for SonarQube 10.x to pick up coverage -->
+        <sonar.coverage.jacoco.xmlReportPaths>${project.basedir}/target/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
     </properties>
 
 

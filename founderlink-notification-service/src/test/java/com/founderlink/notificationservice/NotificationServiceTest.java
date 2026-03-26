@@ -11,6 +11,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -33,17 +34,18 @@ class NotificationServiceTest {
     void setUp() {
         mockNotification = new Notification();
         mockNotification.setId(1L);
-        mockNotification.setUserEmail("alice@founderlink.com");
-        mockNotification.setTitle("New Investment Offer");
-        mockNotification.setMessage("Bob VC offered $150,000 for EduReach");
-        mockNotification.setType("INVESTMENT");
+        mockNotification.setUserEmail("sumit.gupta@founderlink.com");
+        mockNotification.setTitle("Startup Created");
+        mockNotification.setMessage("Your startup EduVerse is live.");
+        mockNotification.setType("STARTUP");
         mockNotification.setRead(false);
+        mockNotification.setCreatedAt(LocalDateTime.now());
 
         mockRequest = new NotificationRequest();
-        mockRequest.setUserEmail("alice@founderlink.com");
-        mockRequest.setTitle("New Investment Offer");
-        mockRequest.setMessage("Bob VC offered $150,000 for EduReach");
-        mockRequest.setType("INVESTMENT");
+        mockRequest.setUserEmail("sumit.gupta@founderlink.com");
+        mockRequest.setTitle("Startup Created");
+        mockRequest.setMessage("Your startup EduVerse is live.");
+        mockRequest.setType("STARTUP");
     }
 
     @Test
@@ -53,7 +55,8 @@ class NotificationServiceTest {
         Notification result = service.createNotification(mockRequest);
 
         assertNotNull(result);
-        assertEquals("alice@founderlink.com", result.getUserEmail());
+        assertEquals("sumit.gupta@founderlink.com", result.getUserEmail());
+        assertEquals("Startup Created", result.getTitle());
         assertFalse(result.isRead());
         verify(repository).save(any(Notification.class));
     }
@@ -74,7 +77,7 @@ class NotificationServiceTest {
         Notification result = service.getById(1L);
 
         assertNotNull(result);
-        assertEquals("New Investment Offer", result.getTitle());
+        assertEquals(1L, result.getId());
     }
 
     @Test
@@ -86,21 +89,33 @@ class NotificationServiceTest {
 
     @Test
     void getByUserEmail_ReturnsList() {
-        when(repository.findByUserEmail("alice@founderlink.com")).thenReturn(List.of(mockNotification));
+        when(repository.findByUserEmail("sumit.gupta@founderlink.com")).thenReturn(List.of(mockNotification));
 
-        List<Notification> result = service.getByUserEmail("alice@founderlink.com");
+        List<Notification> result = service.getByUserEmail("sumit.gupta@founderlink.com");
 
         assertEquals(1, result.size());
+        assertEquals("sumit.gupta@founderlink.com", result.get(0).getUserEmail());
     }
 
     @Test
-    void getUnreadByUserEmail_ReturnsOnlyUnread() {
-        when(repository.findByUserEmailAndIsRead("alice@founderlink.com", false))
+    void getUnreadByUserEmail_ReturnsList() {
+        when(repository.findByUserEmailAndIsRead("sumit.gupta@founderlink.com", false))
                 .thenReturn(List.of(mockNotification));
 
-        List<Notification> result = service.getUnreadByUserEmail("alice@founderlink.com");
+        List<Notification> result = service.getUnreadByUserEmail("sumit.gupta@founderlink.com");
 
-        assertTrue(result.stream().noneMatch(Notification::isRead));
+        assertEquals(1, result.size());
+        assertFalse(result.get(0).isRead());
+    }
+
+    @Test
+    void getByType_ReturnsList() {
+        when(repository.findByType("STARTUP")).thenReturn(List.of(mockNotification));
+
+        List<Notification> result = service.getByType("STARTUP");
+
+        assertEquals(1, result.size());
+        assertEquals("STARTUP", result.get(0).getType());
     }
 
     @Test
@@ -115,11 +130,27 @@ class NotificationServiceTest {
     }
 
     @Test
+    void markAsRead_ThrowsWhenNotFound() {
+        when(repository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class, () -> service.markAsRead(99L));
+    }
+
+    @Test
     void deleteNotification_Success() {
         when(repository.findById(1L)).thenReturn(Optional.of(mockNotification));
         doNothing().when(repository).delete(mockNotification);
 
-        assertDoesNotThrow(() -> service.deleteNotification(1L));
+        String result = service.deleteNotification(1L);
+
+        assertEquals("Notification deleted successfully", result);
         verify(repository).delete(mockNotification);
+    }
+
+    @Test
+    void deleteNotification_ThrowsWhenNotFound() {
+        when(repository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class, () -> service.deleteNotification(99L));
     }
 }

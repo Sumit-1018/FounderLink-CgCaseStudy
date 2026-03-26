@@ -11,6 +11,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -33,16 +34,17 @@ class MessageServiceTest {
     void setUp() {
         mockMessage = new Message();
         mockMessage.setId(1L);
-        mockMessage.setSenderEmail("alice@founderlink.com");
-        mockMessage.setReceiverEmail("bob@investors.com");
-        mockMessage.setSubject("Investment Follow-up");
-        mockMessage.setContent("Hi Bob, let's schedule a call.");
+        mockMessage.setSenderEmail("rahul.mehta@founderlink.com");
+        mockMessage.setReceiverEmail("sumit.gupta@founderlink.com");
+        mockMessage.setSubject("Investment Term Sheet Discussion");
+        mockMessage.setContent("Hi Sumit! Excited about EduVerse.");
+        mockMessage.setSentAt(LocalDateTime.now());
 
         mockRequest = new MessageRequest();
-        mockRequest.setSenderEmail("alice@founderlink.com");
-        mockRequest.setReceiverEmail("bob@investors.com");
-        mockRequest.setSubject("Investment Follow-up");
-        mockRequest.setContent("Hi Bob, let's schedule a call.");
+        mockRequest.setSenderEmail("rahul.mehta@founderlink.com");
+        mockRequest.setReceiverEmail("sumit.gupta@founderlink.com");
+        mockRequest.setSubject("Investment Term Sheet Discussion");
+        mockRequest.setContent("Hi Sumit! Excited about EduVerse.");
     }
 
     @Test
@@ -52,8 +54,9 @@ class MessageServiceTest {
         Message result = service.sendMessage(mockRequest);
 
         assertNotNull(result);
-        assertEquals("alice@founderlink.com", result.getSenderEmail());
-        assertEquals("bob@investors.com", result.getReceiverEmail());
+        assertEquals("rahul.mehta@founderlink.com", result.getSenderEmail());
+        assertEquals("sumit.gupta@founderlink.com", result.getReceiverEmail());
+        assertEquals("Investment Term Sheet Discussion", result.getSubject());
         verify(repository).save(any(Message.class));
     }
 
@@ -85,31 +88,34 @@ class MessageServiceTest {
 
     @Test
     void getBySender_ReturnsList() {
-        when(repository.findBySenderEmail("alice@founderlink.com")).thenReturn(List.of(mockMessage));
+        when(repository.findBySenderEmail("rahul.mehta@founderlink.com")).thenReturn(List.of(mockMessage));
 
-        List<Message> result = service.getBySender("alice@founderlink.com");
+        List<Message> result = service.getBySender("rahul.mehta@founderlink.com");
 
-        assertFalse(result.isEmpty());
-        assertEquals("alice@founderlink.com", result.get(0).getSenderEmail());
+        assertEquals(1, result.size());
+        assertEquals("rahul.mehta@founderlink.com", result.get(0).getSenderEmail());
     }
 
     @Test
     void getByReceiver_ReturnsList() {
-        when(repository.findByReceiverEmail("bob@investors.com")).thenReturn(List.of(mockMessage));
+        when(repository.findByReceiverEmail("sumit.gupta@founderlink.com")).thenReturn(List.of(mockMessage));
 
-        List<Message> result = service.getByReceiver("bob@investors.com");
+        List<Message> result = service.getByReceiver("sumit.gupta@founderlink.com");
 
         assertEquals(1, result.size());
+        assertEquals("sumit.gupta@founderlink.com", result.get(0).getReceiverEmail());
     }
 
     @Test
-    void getConversation_ReturnsBothDirections() {
-        when(repository.findBySenderEmailAndReceiverEmail("alice@founderlink.com", "bob@investors.com"))
+    void getConversation_ReturnsList() {
+        when(repository.findBySenderEmailAndReceiverEmail(
+                "rahul.mehta@founderlink.com", "sumit.gupta@founderlink.com"))
                 .thenReturn(List.of(mockMessage));
 
-        List<Message> result = service.getConversation("alice@founderlink.com", "bob@investors.com");
+        List<Message> result = service.getConversation(
+                "rahul.mehta@founderlink.com", "sumit.gupta@founderlink.com");
 
-        assertFalse(result.isEmpty());
+        assertEquals(1, result.size());
     }
 
     @Test
@@ -117,7 +123,16 @@ class MessageServiceTest {
         when(repository.findById(1L)).thenReturn(Optional.of(mockMessage));
         doNothing().when(repository).delete(mockMessage);
 
-        assertDoesNotThrow(() -> service.deleteMessage(1L));
+        String result = service.deleteMessage(1L);
+
+        assertEquals("Message deleted successfully", result);
         verify(repository).delete(mockMessage);
+    }
+
+    @Test
+    void deleteMessage_ThrowsWhenNotFound() {
+        when(repository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class, () -> service.deleteMessage(99L));
     }
 }

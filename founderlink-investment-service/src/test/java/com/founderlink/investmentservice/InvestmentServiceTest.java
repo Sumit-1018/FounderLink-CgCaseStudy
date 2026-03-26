@@ -1,10 +1,10 @@
 package com.founderlink.investmentservice;
 
 import com.founderlink.investmentservice.dto.InvestmentRequest;
+import com.founderlink.investmentservice.dto.client.StartupResponse;
 import com.founderlink.investmentservice.entity.Investment;
 import com.founderlink.investmentservice.entity.InvestmentStatus;
 import com.founderlink.investmentservice.feign.StartupServiceClient;
-import com.founderlink.investmentservice.dto.client.StartupResponse;
 import com.founderlink.investmentservice.publisher.InvestmentEventPublisher;
 import com.founderlink.investmentservice.repository.InvestmentRepository;
 import com.founderlink.investmentservice.service.InvestmentService;
@@ -27,47 +27,68 @@ class InvestmentServiceTest {
 
     @Mock private InvestmentRepository repository;
     @Mock private StartupServiceClient startupServiceClient;
-    @Mock private InvestmentEventPublisher eventPublisher;
+    @Mock private InvestmentEventPublisher publisher;
 
     @InjectMocks
     private InvestmentService service;
 
     private Investment mockInvestment;
     private InvestmentRequest mockRequest;
+    private StartupResponse mockStartup;
 
     @BeforeEach
     void setUp() {
         mockInvestment = new Investment();
         mockInvestment.setId(1L);
-        mockInvestment.setInvestorName("Bob VC");
-        mockInvestment.setInvestorEmail("bob@investors.com");
-        mockInvestment.setStartupName("EduReach");
-        mockInvestment.setFounderEmail("alice@founderlink.com");
-        mockInvestment.setAmountOffered(150000.0);
+        mockInvestment.setInvestorName("Rahul Mehta");
+        mockInvestment.setInvestorEmail("rahul.mehta@founderlink.com");
+        mockInvestment.setStartupName("EduVerse");
+        mockInvestment.setFounderEmail("sumit.gupta@founderlink.com");
+        mockInvestment.setAmountOffered(1500000.0);
         mockInvestment.setStatus(InvestmentStatus.PENDING);
 
         mockRequest = new InvestmentRequest();
-        mockRequest.setInvestorName("Bob VC");
-        mockRequest.setInvestorEmail("bob@investors.com");
-        mockRequest.setStartupName("EduReach");
-        mockRequest.setFounderEmail("alice@founderlink.com");
-        mockRequest.setAmountOffered(150000.0);
-        mockRequest.setNotes("Excited about the platform");
+        mockRequest.setInvestorName("Rahul Mehta");
+        mockRequest.setInvestorEmail("rahul.mehta@founderlink.com");
+        mockRequest.setStartupName("EduVerse");
+        mockRequest.setFounderEmail("sumit.gupta@founderlink.com");
+        mockRequest.setAmountOffered(1500000.0);
+        mockRequest.setNotes("8% equity");
+
+        mockStartup = new StartupResponse();
+        mockStartup.setStartupName("EduVerse");
+        mockStartup.setFounderEmail("sumit.gupta@founderlink.com");
     }
 
     @Test
     void createInvestment_Success() {
-        when(startupServiceClient.getStartupByName("EduReach")).thenReturn(new StartupResponse());
+        when(startupServiceClient.getStartupByName("EduVerse")).thenReturn(mockStartup);
         when(repository.save(any(Investment.class))).thenReturn(mockInvestment);
-        doNothing().when(eventPublisher).publishInvestmentCreatedEvent(any());
+        doNothing().when(publisher).publishInvestmentCreatedEvent(any());
 
         Investment result = service.createInvestment(mockRequest);
 
         assertNotNull(result);
         assertEquals(InvestmentStatus.PENDING, result.getStatus());
-        assertEquals("Bob VC", result.getInvestorName());
+        assertEquals("Rahul Mehta", result.getInvestorName());
         verify(repository).save(any(Investment.class));
-        verify(eventPublisher).publishInvestmentCreatedEvent(any());
+        verify(publisher).publishInvestmentCreatedEvent(any());
+    }
+
+    @Test
+    void createInvestment_ThrowsWhenStartupNotFound() {
+        when(startupServiceClient.getStartupByName("GhostStartup")).thenReturn(null);
+        mockRequest.setStartupName("GhostStartup");
+
+        assertThrows(RuntimeException.class, () -> service.createInvestment(mockRequest));
+    }
+
+    @Test
+    void createInvestment_ThrowsWhenFounderEmailMismatch() {
+        mockStartup.setFounderEmail("another.founder@founderlink.com");
+        when(startupServiceClient.getStartupByName("EduVerse")).thenReturn(mockStartup);
+
+        assertThrows(RuntimeException.class, () -> service.createInvestment(mockRequest));
     }
 
     @Test
@@ -134,5 +155,25 @@ class InvestmentServiceTest {
 
         assertEquals(1, result.size());
         assertEquals(InvestmentStatus.PENDING, result.get(0).getStatus());
+    }
+
+    @Test
+    void getByInvestorEmail_ReturnsList() {
+        when(repository.findByInvestorEmail("rahul.mehta@founderlink.com")).thenReturn(List.of(mockInvestment));
+
+        List<Investment> result = service.getByInvestorEmail("rahul.mehta@founderlink.com");
+
+        assertEquals(1, result.size());
+    }
+
+    @Test
+    void deleteInvestment_Success() {
+        when(repository.findById(1L)).thenReturn(Optional.of(mockInvestment));
+        doNothing().when(repository).delete(mockInvestment);
+
+        String result = service.deleteInvestment(1L);
+
+        assertEquals("Investment deleted successfully", result);
+        verify(repository).delete(mockInvestment);
     }
 }
