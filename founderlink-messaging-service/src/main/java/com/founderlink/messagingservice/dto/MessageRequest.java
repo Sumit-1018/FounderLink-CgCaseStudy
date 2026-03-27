@@ -2,6 +2,7 @@ package com.founderlink.messagingservice.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 public class MessageRequest {
 
@@ -14,9 +15,11 @@ public class MessageRequest {
     private String receiverEmail;
 
     @NotBlank(message = "Subject is required")
+    @Size(min = 2, max = 200, message = "Subject must be between 2 and 200 characters")
     private String subject;
 
     @NotBlank(message = "Content is required")
+    @Size(min = 1, max = 2000, message = "Message content must not exceed 2000 characters")
     private String content;
 
     public MessageRequest() {

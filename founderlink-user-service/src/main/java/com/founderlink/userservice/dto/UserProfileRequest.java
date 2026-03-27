@@ -2,10 +2,13 @@ package com.founderlink.userservice.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
 public class UserProfileRequest {
 
     @NotBlank(message = "Full name is required")
+    @Size(min = 2, max = 100, message = "Full name must be between 2 and 100 characters")
     private String fullName;
 
     @Email(message = "Invalid email format")
@@ -15,10 +18,25 @@ public class UserProfileRequest {
     @NotBlank(message = "Role is required")
     private String role;
 
+    @Pattern(
+        regexp = "^(\\+91|91|0)?[6-9]\\d{9}$",
+        message = "Phone must be a valid Indian mobile number (e.g. +91-9876543210)"
+    )
     private String phone;
+
+    @Size(max = 100, message = "City name must not exceed 100 characters")
     private String city;
+
+    @Size(max = 500, message = "Bio must not exceed 500 characters")
     private String bio;
+
+    @Size(max = 300, message = "Skills must not exceed 300 characters")
     private String skills;
+
+    @Pattern(
+        regexp = "^(https?://)?(www\\.)?linkedin\\.com/in/[a-zA-Z0-9_-]+/?$",
+        message = "LinkedIn URL must be a valid LinkedIn profile URL (e.g. https://linkedin.com/in/yourname)"
+    )
     private String linkedinUrl;
 
     public UserProfileRequest() {
