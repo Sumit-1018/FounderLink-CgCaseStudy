@@ -1,10 +1,12 @@
-# FounderLink — Startup Ecosystem Microservices Platform
+# FounderLink — Full-Stack Startup Ecosystem Platform
 
-> A production-grade, cloud-native Java microservices platform connecting **Founders**, **Investors**, and **Co-founders** in a structured startup ecosystem.
+> A production-grade, cloud-native platform connecting **Founders**, **Investors**, and **Co-Founders** in a structured startup ecosystem — built with a Spring Cloud Java microservices backend and a React + Redux frontend.
 
 [![Java](https://img.shields.io/badge/Java-17-orange?logo=java)](https://www.oracle.com/java/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2.5-green?logo=springboot)](https://spring.io/projects/spring-boot)
 [![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2023.0.1-green?logo=spring)](https://spring.io/projects/spring-cloud)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)](https://react.dev/)
+[![Redux](https://img.shields.io/badge/Redux%20Toolkit-2.x-764ABC?logo=redux)](https://redux-toolkit.js.org/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-blue?logo=docker)](https://www.docker.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -17,7 +19,8 @@
 - [Services & Ports](#services--ports)
 - [Tech Stack](#tech-stack)
 - [Prerequisites](#prerequisites)
-- [Quick Start](#quick-start)
+- [Quick Start — Backend](#quick-start--backend)
+- [Quick Start — Frontend](#quick-start--frontend)
 - [API Overview](#api-overview)
 - [Role-Based Access Control](#role-based-access-control)
 - [Event-Driven Architecture](#event-driven-architecture)
@@ -30,54 +33,59 @@
 
 ## Overview
 
-**FounderLink** is a fully containerised microservices backend built as a case study for an enterprise-grade Spring Cloud application. It models a real-world startup ecosystem where:
+**FounderLink** is a fully containerised full-stack application built as a case study for an enterprise-grade Spring Cloud + React platform. It models a real-world startup ecosystem where:
 
-- **Founders** can list startups, update funding stages, and manage teams.
-- **Investors** can submit, track, and discuss investment offers.
-- **Co-founders** can be invited to and join startups in technical roles.
+- **Founders** can list startups, update funding stages, and manage their team.
+- **Investors** can submit, track, and discuss investment offers. Founders can view investor notes.
+- **Co-Founders** can be invited to and join startups in technical roles.
 - **Admins** have cross-cutting governance — deleting data, completing investments, and viewing all notifications.
 
 Every interaction flows through a **JWT-secured API Gateway**, is discoverable via **Eureka**, configured via a **Spring Cloud Config Server**, traced end-to-end with **Zipkin**, and logged centrally with **Loki + Grafana**.
+
+The **React frontend** communicates with the backend exclusively through the API Gateway (Vite dev proxy → port 6003), and uses **Redux Toolkit** for all shared state management.
 
 ---
 
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                        CLIENT (Swagger UI / Postman)            │
-└───────────────────────────────┬─────────────────────────────────┘
-                                │
-                    ┌───────────▼──────────┐
-                    │  API Gateway :6003   │  ← JWT validation
-                    │  (Spring Cloud GW)   │  ← Route → lb://service
-                    └───────────┬──────────┘
-                                │
-            ┌───────────────────▼────────────────────┐
-            │         Eureka Server :6002             │
-            │         (Service Discovery)             │
-            └────────────┬──────────────┬────────────┘
-                         │              │
-            ┌────────────▼─┐        ┌───▼──────────────┐
-            │ Config Server│        │  8 Microservices  │
-            │   :6001      │        │  :6004 – :6010    │
-            └──────────────┘        └─────────┬─────────┘
-                                              │
-                     ┌────────────────────────┼────────────────────────┐
-                     │                        │                        │
-              ┌──────▼──────┐       ┌─────────▼──────┐       ┌────────▼────────┐
-              │  MySQL :3306 │       │ RabbitMQ :5672 │       │  Zipkin :9411   │
-              └─────────────┘       └────────────────┘       └─────────────────┘
-                                              │
-                                   ┌──────────▼──────────┐
-                                   │  Loki + Grafana      │
-                                   │  :3100  /  :3000     │
-                                   └─────────────────────┘
+┌──────────────────────────────────────────────────────────────────┐
+│              React Frontend (Vite dev server :5173)              │
+│         React 19 · Redux Toolkit · React Router · CSS           │
+└────────────────────────────┬─────────────────────────────────────┘
+                             │  HTTP (proxied via Vite → :6003)
+                 ┌───────────▼──────────┐
+                 │  API Gateway :6003   │  ← JWT validation
+                 │  (Spring Cloud GW)   │  ← Route → lb://service
+                 └───────────┬──────────┘
+                             │
+         ┌───────────────────▼────────────────────┐
+         │         Eureka Server :6002             │
+         │         (Service Discovery)             │
+         └────────────┬──────────────┬────────────┘
+                      │              │
+         ┌────────────▼─┐        ┌───▼──────────────┐
+         │ Config Server│        │  7 Microservices  │
+         │   :6001      │        │  :6004 – :6010    │
+         └──────────────┘        └─────────┬─────────┘
+                                           │
+                  ┌────────────────────────┼────────────────────────┐
+                  │                        │                        │
+           ┌──────▼──────┐       ┌─────────▼──────┐       ┌────────▼────────┐
+           │  MySQL :3306 │       │ RabbitMQ :5672 │       │  Zipkin :9411   │
+           └─────────────┘       └────────────────┘       └─────────────────┘
+                                           │
+                                ┌──────────▼──────────┐
+                                │  Loki + Grafana      │
+                                │  :3100  /  :3000     │
+                                └─────────────────────┘
 ```
 
 ---
 
 ## Services & Ports
+
+### Backend Containers
 
 | Container | Service | Port | URL |
 |-----------|---------|------|-----|
@@ -96,9 +104,17 @@ Every interaction flows through a **JWT-secured API Gateway**, is discoverable v
 | `founderlink-grafana` | Log Dashboards | **3000** | http://localhost:3000 (admin/admin) |
 | `founderlink-sonarqube` | Code Quality | **9000** | http://localhost:9000 (admin/admin) |
 
+### Frontend Dev Server
+
+| Service | Port | URL |
+|---------|------|-----|
+| React + Vite | **5173** | http://localhost:5173 |
+
 ---
 
 ## Tech Stack
+
+### Backend
 
 | Layer | Technology |
 |-------|-----------|
@@ -116,6 +132,18 @@ Every interaction flows through a **JWT-secured API Gateway**, is discoverable v
 | Code Quality | SonarQube 10.4 + JaCoCo |
 | Containers | Docker + Docker Compose |
 
+### Frontend
+
+| Layer | Technology |
+|-------|-----------|
+| Language | JavaScript (ES Modules) |
+| Framework | React 19 |
+| State Management | Redux Toolkit 2.x + React-Redux 9 |
+| Routing | React Router DOM 7 |
+| Build Tool | Vite 8 |
+| Styling | Vanilla CSS (custom design system, Inter font) |
+| HTTP | Fetch API (centralised `apiClient.js` with JWT injection) |
+
 ---
 
 ## Prerequisites
@@ -123,22 +151,23 @@ Every interaction flows through a **JWT-secured API Gateway**, is discoverable v
 - **Java 17+**
 - **Maven 3.9+** (or use included `mvnw`)
 - **Docker Desktop** (with Docker Compose)
+- **Node.js 18+** and **npm**
 - **Git**
 
 ---
 
-## Quick Start
+## Quick Start — Backend
 
 ### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/Sumit-1018/FounderLink-CgCaseStudy.git
-cd FounderLink-CgCaseStudy
+cd FounderLink-CgCaseStudy/backend
 ```
 
 ### 2. Build All JARs
 
-Run from the project root:
+Run from the `backend/` directory:
 
 ```cmd
 for /d %d in (founderlink-*) do (cd %d && mvnw.cmd clean package -DskipTests && cd ..)
@@ -167,6 +196,42 @@ docker-compose down -v                       # full reset (removes volumes)
 | 3 queues visible | http://localhost:15672 (RabbitMQ) |
 | Traces after API calls | http://localhost:9411 (Zipkin) |
 | Log streams | http://localhost:3000 (Grafana → Loki) |
+
+---
+
+## Quick Start — Frontend
+
+> The backend stack must be running first (API Gateway on port 6003).
+
+### 1. Navigate to the frontend directory
+
+```bash
+cd frontend
+```
+
+### 2. Install dependencies
+
+```bash
+npm install
+```
+
+### 3. Start the development server
+
+```bash
+npm run dev
+```
+
+The app will be available at **http://localhost:5173**.
+
+> The Vite dev server proxies all `/api/*` requests to `http://localhost:6003` (the API Gateway), so no CORS configuration is needed during development.
+
+### 4. Build for production
+
+```bash
+npm run build
+```
+
+The production bundle is output to `frontend/dist/`.
 
 ---
 
@@ -206,7 +271,7 @@ Full interactive documentation is available via **Swagger UI** on each service's
 
 | Method | Endpoint | Role | Description |
 |--------|----------|------|-------------|
-| POST | `/` | INVESTOR | Submit investment offer |
+| POST | `/` | INVESTOR | Submit investment offer (with optional note for founder) |
 | GET | `/status/{status}` | Any | Filter by status |
 | PUT | `/{id}/approve` | FOUNDER | Approve offer |
 | PUT | `/{id}/reject` | FOUNDER | Reject offer |
@@ -218,7 +283,7 @@ Full interactive documentation is available via **Swagger UI** on each service's
 | Method | Endpoint | Role | Description |
 |--------|----------|------|-------------|
 | POST | `/invite` | FOUNDER | Invite a co-founder |
-| POST | `/join` | COFUNDER | Accept an invitation |
+| POST | `/join` | CO-FOUNDER | Accept an invitation |
 | GET | `/startup/{name}` | Any | List team members |
 | DELETE | `/{id}` | FOUNDER / ADMIN | Remove member |
 
@@ -234,8 +299,8 @@ Full interactive documentation is available via **Swagger UI** on each service's
 
 All endpoints are enforced via `@PreAuthorize` at the method level in each microservice.
 
-| Action | FOUNDER | INVESTOR | COFUNDER | ADMIN |
-|--------|:-------:|:--------:|:--------:|:-----:|
+| Action | FOUNDER | INVESTOR | CO-FOUNDER | ADMIN |
+|--------|:-------:|:--------:|:----------:|:-----:|
 | Register / Login | ✅ | ✅ | ✅ | ✅ |
 | Create Startup | ✅ | ❌ | ❌ | ❌ |
 | Update / Delete Startup | ✅ | ❌ | ❌ | ❌ |
@@ -322,24 +387,58 @@ run-sonar.bat
 
 ```
 FounderLink-CgCaseStudy/
-├── founderlink-config-server/          # Spring Cloud Config Server
-├── founderlink-eureka-server/          # Netflix Eureka Service Registry
-├── founderlink-api-gateway/            # Spring Cloud Gateway + JWT filter
-├── founderlink-auth-service/           # JWT auth, BCrypt, refresh tokens
-├── founderlink-user-service/           # User profile CRUD
-├── founderlink-startup-service/        # Startup CRUD + RabbitMQ publisher
-├── founderlink-investment-service/     # Investments + Feign + RabbitMQ publisher
-├── founderlink-team-service/           # Invite/join flow + RabbitMQ publisher
-├── founderlink-messaging-service/      # Direct messaging between users
-├── founderlink-notification-service/   # RabbitMQ consumer → notifications
-├── grafana/                            # Grafana provisioning (Loki datasource)
-├── loki/                               # Loki configuration
-├── docker-compose.yml                  # Full stack orchestration (16 containers)
-├── run-sonar.bat                       # SonarQube analysis script
-└── founderlink_runbook.md              # Step-by-step operational guide
+│
+├── backend/                                # All Spring Boot microservices
+│   ├── founderlink-config-server/          # Spring Cloud Config Server
+│   ├── founderlink-eureka-server/          # Netflix Eureka Service Registry
+│   ├── founderlink-api-gateway/            # Spring Cloud Gateway + JWT filter
+│   ├── founderlink-auth-service/           # JWT auth, BCrypt, refresh tokens
+│   ├── founderlink-user-service/           # User profile CRUD
+│   ├── founderlink-startup-service/        # Startup CRUD + RabbitMQ publisher
+│   ├── founderlink-investment-service/     # Investments + Feign + RabbitMQ publisher
+│   ├── founderlink-team-service/           # Invite/join flow + RabbitMQ publisher
+│   ├── founderlink-messaging-service/      # Direct messaging between users
+│   ├── founderlink-notification-service/   # RabbitMQ consumer → notifications
+│   ├── grafana/                            # Grafana provisioning (Loki datasource)
+│   ├── loki/                               # Loki configuration
+│   ├── docker-compose.yml                  # Full backend stack (16 containers)
+│   └── run-sonar.bat                       # SonarQube analysis script
+│
+└── frontend/                               # React + Redux frontend
+    ├── public/
+    ├── src/
+    │   ├── api/                            # Centralised apiClient.js (JWT + fetch)
+    │   ├── components/
+    │   │   └── common/                     # Navbar, Sidebar, Badge, ErrorMessage, etc.
+    │   ├── hooks/                          # useAuth, useRole
+    │   ├── layouts/                        # AuthLayout, DashboardLayout
+    │   ├── pages/                          # One file per route/page
+    │   │   ├── LoginPage.jsx
+    │   │   ├── RegisterPage.jsx
+    │   │   ├── DashboardPage.jsx
+    │   │   ├── StartupsPage.jsx
+    │   │   ├── StartupDetailPage.jsx
+    │   │   ├── InvestmentsPage.jsx
+    │   │   ├── TeamPage.jsx
+    │   │   ├── MessagesPage.jsx
+    │   │   ├── NotificationsPage.jsx
+    │   │   └── ProfilePage.jsx
+    │   ├── store/                          # Redux slices + store
+    │   │   ├── index.js
+    │   │   ├── authSlice.js
+    │   │   ├── startupSlice.js
+    │   │   ├── investmentSlice.js
+    │   │   ├── teamSlice.js
+    │   │   ├── messageSlice.js
+    │   │   └── notificationSlice.js
+    │   ├── index.css                       # Global design system
+    │   └── main.jsx
+    ├── index.html
+    ├── vite.config.js                      # Dev proxy → API Gateway :6003
+    └── package.json
 ```
 
-Each microservice follows this internal structure:
+Each backend microservice follows this internal structure:
 ```
 founderlink-<service>/
 ├── src/main/java/com/founderlink/<service>/
@@ -362,4 +461,4 @@ This project is licensed under the **MIT License** — see the [LICENSE](LICENSE
 
 ---
 
-*Built as a case study demonstrating enterprise Spring Cloud microservices patterns.*
+*Built as a case study demonstrating enterprise Spring Cloud microservices patterns with a React + Redux frontend.*
